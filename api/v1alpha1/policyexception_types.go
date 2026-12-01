@@ -112,7 +112,8 @@ const (
 	// Admission behaves the same; policy reports may show fewer violations.
 	ReasonMigrationBackgroundScan = "BackgroundScan"
 	// ReasonMigrationDrifted means the source changed after the PolicyException was created and
-	// no longer translates exactly. The PolicyException is kept as it was.
+	// no longer translates exactly. The PolicyException keeps only what the source still covers;
+	// the message says what was removed, if anything.
 	ReasonMigrationDrifted = "Drifted"
 )
 
