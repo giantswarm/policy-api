@@ -62,6 +62,15 @@ spec:
                   properties:
                     kind:
                       type: string
+                    nameMatch:
+                      default: Prefix
+                      description: |-
+                        NameMatch says how Names are matched: Prefix (default) or Exact. An empty value means
+                        Prefix. Only PolicyException uses it; PolicyManifest and AutomatedException ignore it.
+                      enum:
+                      - Exact
+                      - Prefix
+                      type: string
                     names:
                       items:
                         type: string
@@ -84,6 +93,15 @@ spec:
                     applies
                   properties:
                     kind:
+                      type: string
+                    nameMatch:
+                      default: Prefix
+                      description: |-
+                        NameMatch says how Names are matched: Prefix (default) or Exact. An empty value means
+                        Prefix. Only PolicyException uses it; PolicyManifest and AutomatedException ignore it.
+                      enum:
+                      - Exact
+                      - Prefix
                       type: string
                     names:
                       items:
