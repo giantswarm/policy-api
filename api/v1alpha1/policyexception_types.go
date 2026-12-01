@@ -47,7 +47,8 @@ type PolicyExceptionSpec struct {
 	Targets []Target `json:"targets"`
 }
 
-// Condition types of a PolicyException, written by kyverno-policy-operator.
+// Condition types of a PolicyException. kyverno-policy-operator writes Ready, PoliciesResolved
+// and TargetsTranslated; exception-recommender writes Migrated.
 const (
 	// PolicyExceptionReady is True when every Kyverno PolicyException generated for it is applied,
 	// stale ones are removed, and every target is translated. It does not check that the listed
@@ -59,6 +60,10 @@ const (
 	PolicyExceptionPoliciesResolved = "PoliciesResolved"
 	// PolicyExceptionTargetsTranslated is False when a target cannot be expressed in a CEL exception.
 	PolicyExceptionTargetsTranslated = "TargetsTranslated"
+	// PolicyExceptionMigrated is set only on PolicyExceptions that exception-recommender created
+	// from a legacy kyverno.io/v2 PolicyException. It is True when the PolicyException exempts
+	// exactly what its source does, and False when it differs; the reason says how.
+	PolicyExceptionMigrated = "Migrated"
 )
 
 // Reasons of the Ready condition. When several checks fail, Ready takes the first failing
@@ -95,14 +100,41 @@ const (
 	ReasonUnsupportedKind = "UnsupportedKind"
 )
 
+// Reasons of the Migrated condition.
+const (
+	// ReasonMigrationExact means the PolicyException exempts exactly what its source does.
+	ReasonMigrationExact = "Exact"
+	// ReasonMigrationLossy means the PolicyException exempts less than its source, so some
+	// objects the source exempts may be denied. The message says what was left out.
+	ReasonMigrationLossy = "Lossy"
+	// ReasonMigrationBackgroundScan means the source applies only at admission
+	// (spec.background: false), while the PolicyException also applies in background scans.
+	// Admission behaves the same; policy reports may show fewer violations.
+	ReasonMigrationBackgroundScan = "BackgroundScan"
+	// ReasonMigrationDrifted means the source changed after the PolicyException was created and
+	// no longer translates exactly. The PolicyException is kept as it was.
+	ReasonMigrationDrifted = "Drifted"
+)
+
+// MigrationLabel is set by exception-recommender on the PolicyExceptions it created, so they can
+// be selected by migration state. Its values are the MigrationLabel* constants.
+const (
+	MigrationLabel        = "policy.giantswarm.io/migration"
+	MigrationLabelExact   = "exact"
+	MigrationLabelLossy   = "lossy"
+	MigrationLabelDrifted = "drifted"
+)
+
 // PolicyExceptionStatus defines the observed state of PolicyException. kyverno-policy-operator
-// writes it.
+// writes it, except the Migrated condition, which exception-recommender writes. Both write with
+// server-side apply under their own field manager and send only the fields they own.
 type PolicyExceptionStatus struct {
 	// ObservedGeneration is the metadata.generation the status was computed for.
 	// +optional
 	ObservedGeneration int64 `json:"observedGeneration,omitempty"`
 
-	// Conditions are Ready, PoliciesResolved and TargetsTranslated.
+	// Conditions are Ready, PoliciesResolved, TargetsTranslated and, for PolicyExceptions created
+	// by exception-recommender, Migrated.
 	// +listType=map
 	// +listMapKey=type
 	// +optional
@@ -133,6 +165,19 @@ type GeneratedException struct {
 	Name       string `json:"name"`
 }
 
+// NameMatch says how the names of a Target are matched.
+// +kubebuilder:validation:Enum=Exact;Prefix
+type NameMatch string
+
+const (
+	// NameMatchPrefix matches every name that starts with a listed name, for the target kind
+	// and for the ReplicaSets, Jobs and Pods it creates. This is the default.
+	NameMatchPrefix NameMatch = "Prefix"
+	// NameMatchExact matches the listed names as written, where "*" and "?" are wildcards, and
+	// only for the target kind.
+	NameMatchExact NameMatch = "Exact"
+)
+
 // Target defines a resource to which a PolicyException applies
 // +k8s:openapi-gen=true
 type Target struct {
@@ -141,6 +186,11 @@ type Target struct {
 	// +listType=atomic
 	Names []string `json:"names"`
 	Kind  string   `json:"kind"`
+	// NameMatch says how Names are matched: Prefix (default) or Exact. An empty value means
+	// Prefix. Only PolicyException uses it; PolicyManifest and AutomatedException ignore it.
+	// +kubebuilder:default=Prefix
+	// +optional
+	NameMatch NameMatch `json:"nameMatch,omitempty"`
 }
 
 //+kubebuilder:object:root=true
