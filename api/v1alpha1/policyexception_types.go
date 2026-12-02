@@ -104,26 +104,21 @@ const (
 const (
 	// ReasonMigrationExact means the PolicyException exempts exactly what its source does.
 	ReasonMigrationExact = "Exact"
-	// ReasonMigrationLossy means the PolicyException exempts less than its source, so some
-	// objects the source exempts may be denied. The message says what was left out.
+	// ReasonMigrationLossy means the PolicyException exempts more than its source, because the
+	// source has restrictions a PolicyException cannot express. The message says what was dropped.
 	ReasonMigrationLossy = "Lossy"
 	// ReasonMigrationBackgroundScan means the source applies only at admission
 	// (spec.background: false), while the PolicyException also applies in background scans.
 	// Admission behaves the same; policy reports may show fewer violations.
 	ReasonMigrationBackgroundScan = "BackgroundScan"
-	// ReasonMigrationDrifted means the source changed after the PolicyException was created and
-	// no longer translates exactly. The PolicyException keeps only what the source still covers;
-	// the message says what was removed, if anything.
-	ReasonMigrationDrifted = "Drifted"
 )
 
 // MigrationLabel is set by exception-recommender on the PolicyExceptions it created, so they can
 // be selected by migration state. Its values are the MigrationLabel* constants.
 const (
-	MigrationLabel        = "policy.giantswarm.io/migration"
-	MigrationLabelExact   = "exact"
-	MigrationLabelLossy   = "lossy"
-	MigrationLabelDrifted = "drifted"
+	MigrationLabel      = "policy.giantswarm.io/migration"
+	MigrationLabelExact = "exact"
+	MigrationLabelLossy = "lossy"
 )
 
 // PolicyExceptionStatus defines the observed state of PolicyException. kyverno-policy-operator
