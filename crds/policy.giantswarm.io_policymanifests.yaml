@@ -56,6 +56,15 @@ spec:
                   properties:
                     kind:
                       type: string
+                    match:
+                      default: Workload
+                      description: |-
+                        Match says what the target covers: Workload (default) or Exact. An empty value means
+                        Workload. Only PolicyException uses it; PolicyManifest and AutomatedException ignore it.
+                      enum:
+                      - Workload
+                      - Exact
+                      type: string
                     names:
                       items:
                         type: string
@@ -78,6 +87,15 @@ spec:
                     applies
                   properties:
                     kind:
+                      type: string
+                    match:
+                      default: Workload
+                      description: |-
+                        Match says what the target covers: Workload (default) or Exact. An empty value means
+                        Workload. Only PolicyException uses it; PolicyManifest and AutomatedException ignore it.
+                      enum:
+                      - Workload
+                      - Exact
                       type: string
                     names:
                       items:
