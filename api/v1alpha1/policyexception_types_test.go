@@ -97,22 +97,22 @@ func TestPolicyExceptionDeepCopyDoesNotAliasStatus(t *testing.T) {
 	}
 }
 
-func TestTargetNameMatchJSON(t *testing.T) {
+func TestTargetMatchJSON(t *testing.T) {
 	data, err := json.Marshal(Target{Kind: "Deployment", Names: []string{"foo"}, Namespaces: []string{"bar"}})
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
 	}
-	if strings.Contains(string(data), "nameMatch") {
-		t.Errorf("empty nameMatch must be omitted: %s", data)
+	if strings.Contains(string(data), "match") {
+		t.Errorf("empty match must be omitted: %s", data)
 	}
 
-	in := Target{Kind: "Deployment", Names: []string{"foo"}, Namespaces: []string{"bar"}, NameMatch: NameMatchExact}
+	in := Target{Kind: "Deployment", Names: []string{"foo"}, Namespaces: []string{"bar"}, Match: TargetMatchExact}
 	data, err = json.Marshal(in)
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
 	}
-	if !strings.Contains(string(data), `"nameMatch":"Exact"`) {
-		t.Errorf("marshalled JSON lacks nameMatch: %s", data)
+	if !strings.Contains(string(data), `"match":"Exact"`) {
+		t.Errorf("marshalled JSON lacks match: %s", data)
 	}
 	var out Target
 	if err := json.Unmarshal(data, &out); err != nil {

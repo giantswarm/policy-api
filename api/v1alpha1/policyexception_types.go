@@ -161,17 +161,18 @@ type GeneratedException struct {
 	Name       string `json:"name"`
 }
 
-// NameMatch says how the names of a Target are matched.
-// +kubebuilder:validation:Enum=Exact;Prefix
-type NameMatch string
+// TargetMatch says what a Target covers.
+// +kubebuilder:validation:Enum=Workload;Exact
+type TargetMatch string
 
 const (
-	// NameMatchPrefix matches every name that starts with a listed name, for the target kind
-	// and for the ReplicaSets, Jobs and Pods it creates. This is the default.
-	NameMatchPrefix NameMatch = "Prefix"
-	// NameMatchExact matches the listed names as written, where "*" and "?" are wildcards, and
-	// only for the target kind.
-	NameMatchExact NameMatch = "Exact"
+	// TargetMatchWorkload covers the named workload and the ReplicaSets, Jobs and Pods it
+	// creates. Names are matched by prefix, so the names of the created objects match too.
+	// This is the default.
+	TargetMatchWorkload TargetMatch = "Workload"
+	// TargetMatchExact covers only the target kind, with names matched as written, where "*"
+	// and "?" are wildcards.
+	TargetMatchExact TargetMatch = "Exact"
 )
 
 // Target defines a resource to which a PolicyException applies
@@ -182,11 +183,11 @@ type Target struct {
 	// +listType=atomic
 	Names []string `json:"names"`
 	Kind  string   `json:"kind"`
-	// NameMatch says how Names are matched: Prefix (default) or Exact. An empty value means
-	// Prefix. Only PolicyException uses it; PolicyManifest and AutomatedException ignore it.
-	// +kubebuilder:default=Prefix
+	// Match says what the target covers: Workload (default) or Exact. An empty value means
+	// Workload. Only PolicyException uses it; PolicyManifest and AutomatedException ignore it.
+	// +kubebuilder:default=Workload
 	// +optional
-	NameMatch NameMatch `json:"nameMatch,omitempty"`
+	Match TargetMatch `json:"match,omitempty"`
 }
 
 //+kubebuilder:object:root=true
