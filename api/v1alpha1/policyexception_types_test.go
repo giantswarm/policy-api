@@ -96,3 +96,29 @@ func TestPolicyExceptionDeepCopyDoesNotAliasStatus(t *testing.T) {
 		t.Errorf("mutating the copy changed the original: %+v", in.Status)
 	}
 }
+
+func TestTargetMatchJSON(t *testing.T) {
+	data, err := json.Marshal(Target{Kind: "Deployment", Names: []string{"foo"}, Namespaces: []string{"bar"}})
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	if strings.Contains(string(data), "match") {
+		t.Errorf("empty match must be omitted: %s", data)
+	}
+
+	in := Target{Kind: "Deployment", Names: []string{"foo"}, Namespaces: []string{"bar"}, Match: TargetMatchExact}
+	data, err = json.Marshal(in)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	if !strings.Contains(string(data), `"match":"Exact"`) {
+		t.Errorf("marshalled JSON lacks match: %s", data)
+	}
+	var out Target
+	if err := json.Unmarshal(data, &out); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	if !equality.Semantic.DeepEqual(in, out) {
+		t.Errorf("round trip changed target:\n got %+v\nwant %+v", out, in)
+	}
+}

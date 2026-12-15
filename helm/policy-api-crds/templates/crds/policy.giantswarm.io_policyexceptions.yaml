@@ -74,6 +74,15 @@ spec:
                   properties:
                     kind:
                       type: string
+                    match:
+                      default: Workload
+                      description: |-
+                        Match says what the target covers: Workload (default) or Exact. An empty value means
+                        Workload. Only PolicyException uses it; PolicyManifest and AutomatedException ignore it.
+                      enum:
+                      - Workload
+                      - Exact
+                      type: string
                     names:
                       items:
                         type: string
@@ -97,10 +106,13 @@ spec:
           status:
             description: |-
               PolicyExceptionStatus defines the observed state of PolicyException. kyverno-policy-operator
-              writes it.
+              writes it, except the Migrated condition, which exception-recommender writes. Both write with
+              server-side apply under their own field manager and send only the fields they own.
             properties:
               conditions:
-                description: Conditions are Ready, PoliciesResolved and TargetsTranslated.
+                description: |-
+                  Conditions are Ready, PoliciesResolved, TargetsTranslated and, for PolicyExceptions created
+                  by exception-recommender, Migrated.
                 items:
                   description: "Condition contains details for one aspect of the current
                     state of this API Resource.\n---\nThis struct is intended for
@@ -109,8 +121,11 @@ spec:
                     observations of a foo's current state.\n\t    // Known .status.conditions.type
                     are: \"Available\", \"Progressing\", and \"Degraded\"\n\t    //
                     +patchMergeKey=type\n\t    // +patchStrategy=merge\n\t    // +listType=map\n\t
-                    \   // +listMapKey=type\n\t    Conditions []metav1.Condition `json:\"conditions,omitempty\"
-                    patchStrategy:\"merge\" patchMergeKey:\"type\" protobuf:\"bytes,1,rep,name=conditions\"`\n\n\n\t
+                    \   // +listMapKey=type\n\t    // +k8s:alpha(since: \"1.37\")=+k8s:optional\n\t
+                    \   // +k8s:alpha(since: \"1.37\")=+k8s:listType=map\n\t    //
+                    +k8s:alpha(since: \"1.37\")=+k8s:listMapKey=type\n\t    Conditions
+                    []metav1.Condition `json:\"conditions,omitempty\" patchStrategy:\"merge\"
+                    patchMergeKey:\"type\" protobuf:\"bytes,1,rep,name=conditions\"`\n\n\n\t
                     \   // other fields\n\t}"
                   properties:
                     lastTransitionTime:
