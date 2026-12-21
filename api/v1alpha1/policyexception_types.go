@@ -46,7 +46,7 @@ type PolicyExceptionSpec struct {
 	// Targes defines the list of target workloads where the exceptions will be applied.
 	// Every target lists at least one namespace, so a PolicyException never exempts a kind in
 	// every namespace.
-	// +kubebuilder:validation:XValidation:rule="self.all(t, size(t.namespaces) > 0)",message="every target must list at least one namespace: a PolicyException cannot exempt a kind in every namespace"
+	// +kubebuilder:validation:XValidation:rule="self.all(t,size(t.namespaces)>0)",message="each target needs a namespace"
 	Targets []Target `json:"targets"`
 }
 
