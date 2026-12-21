@@ -43,7 +43,10 @@ type PolicyExceptionSpec struct {
 	// Policies defines the list of policies to be excluded
 	Policies []string `json:"policies"`
 
-	// Targes defines the list of target workloads where the exceptions will be applied
+	// Targes defines the list of target workloads where the exceptions will be applied.
+	// Every target lists at least one namespace, so a PolicyException never exempts a kind in
+	// every namespace.
+	// +kubebuilder:validation:XValidation:rule="self.all(t, size(t.namespaces) > 0)",message="every target must list at least one namespace: a PolicyException cannot exempt a kind in every namespace"
 	Targets []Target `json:"targets"`
 }
 
@@ -178,7 +181,11 @@ const (
 // Target defines a resource to which a PolicyException applies
 // +k8s:openapi-gen=true
 type Target struct {
+	// Namespaces the target covers. Each one names a namespace or is a pattern with * and ?, and
+	// has at least one other character: a pattern of only wildcards, or an empty value, is
+	// rejected, since it would cover every namespace.
 	// +listType=atomic
+	// +kubebuilder:validation:items:Pattern="[^*?]"
 	Namespaces []string `json:"namespaces"`
 	// +listType=atomic
 	Names []string `json:"names"`
