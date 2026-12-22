@@ -4,3 +4,6 @@
 #
 # functional and upgrade stay skipped: there is no second scenario yet.
 skip-steps: [functional, upgrade]
+# The chart ships policy.giantswarm.io CRDs, which ATS also bootstraps by default; see
+# tests/ats/cluster-crds/README.md.
+cluster-crds: tests/ats/cluster-crds/namespace.yaml
