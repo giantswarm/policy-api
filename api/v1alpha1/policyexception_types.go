@@ -43,11 +43,15 @@ type PolicyExceptionSpec struct {
 	// Policies defines the list of policies to be excluded
 	Policies []string `json:"policies"`
 
-	// Targes defines the list of target workloads where the exceptions will be applied
+	// Targes defines the list of target workloads where the exceptions will be applied.
+	// Every target lists at least one namespace, so a PolicyException never exempts a kind in
+	// every namespace.
+	// +kubebuilder:validation:XValidation:rule="self.all(t,size(t.namespaces)>0)",message="each target needs a namespace"
 	Targets []Target `json:"targets"`
 }
 
-// Condition types of a PolicyException, written by kyverno-policy-operator.
+// Condition types of a PolicyException. kyverno-policy-operator writes Ready, PoliciesResolved
+// and TargetsTranslated; exception-recommender writes Migrated.
 const (
 	// PolicyExceptionReady is True when every Kyverno PolicyException generated for it is applied,
 	// stale ones are removed, and every target is translated. It does not check that the listed
@@ -59,6 +63,10 @@ const (
 	PolicyExceptionPoliciesResolved = "PoliciesResolved"
 	// PolicyExceptionTargetsTranslated is False when a target cannot be expressed in a CEL exception.
 	PolicyExceptionTargetsTranslated = "TargetsTranslated"
+	// PolicyExceptionMigrated is set only on PolicyExceptions that exception-recommender created
+	// from a legacy kyverno.io/v2 PolicyException. It is True when the PolicyException exempts
+	// exactly what its source does, and False when it differs; the reason says how.
+	PolicyExceptionMigrated = "Migrated"
 )
 
 // Reasons of the Ready condition. When several checks fail, Ready takes the first failing
@@ -95,14 +103,37 @@ const (
 	ReasonUnsupportedKind = "UnsupportedKind"
 )
 
+// Reasons of the Migrated condition.
+const (
+	// ReasonMigrationExact means the PolicyException exempts exactly what its source does.
+	ReasonMigrationExact = "Exact"
+	// ReasonMigrationLossy means the PolicyException exempts more than its source, because the
+	// source has restrictions a PolicyException cannot express. The message says what was dropped.
+	ReasonMigrationLossy = "Lossy"
+	// ReasonMigrationBackgroundScan means the source applies only at admission
+	// (spec.background: false), while the PolicyException also applies in background scans.
+	// Admission behaves the same; policy reports may show fewer violations.
+	ReasonMigrationBackgroundScan = "BackgroundScan"
+)
+
+// MigrationLabel is set by exception-recommender on the PolicyExceptions it created, so they can
+// be selected by migration state. Its values are the MigrationLabel* constants.
+const (
+	MigrationLabel      = "policy.giantswarm.io/migration"
+	MigrationLabelExact = "exact"
+	MigrationLabelLossy = "lossy"
+)
+
 // PolicyExceptionStatus defines the observed state of PolicyException. kyverno-policy-operator
-// writes it.
+// writes it, except the Migrated condition, which exception-recommender writes. Both write with
+// server-side apply under their own field manager and send only the fields they own.
 type PolicyExceptionStatus struct {
 	// ObservedGeneration is the metadata.generation the status was computed for.
 	// +optional
 	ObservedGeneration int64 `json:"observedGeneration,omitempty"`
 
-	// Conditions are Ready, PoliciesResolved and TargetsTranslated.
+	// Conditions are Ready, PoliciesResolved, TargetsTranslated and, for PolicyExceptions created
+	// by exception-recommender, Migrated.
 	// +listType=map
 	// +listMapKey=type
 	// +optional
@@ -133,14 +164,37 @@ type GeneratedException struct {
 	Name       string `json:"name"`
 }
 
+// TargetMatch says what a Target covers.
+// +kubebuilder:validation:Enum=Workload;Exact
+type TargetMatch string
+
+const (
+	// TargetMatchWorkload covers the named workload and the ReplicaSets, Jobs and Pods it
+	// creates. Names are matched by prefix, so the names of the created objects match too.
+	// This is the default.
+	TargetMatchWorkload TargetMatch = "Workload"
+	// TargetMatchExact covers only the target kind, with names matched as written, where "*"
+	// and "?" are wildcards.
+	TargetMatchExact TargetMatch = "Exact"
+)
+
 // Target defines a resource to which a PolicyException applies
 // +k8s:openapi-gen=true
 type Target struct {
+	// Namespaces the target covers. Each one names a namespace or is a pattern with * and ?, and
+	// has at least one other character: a pattern of only wildcards, or an empty value, is
+	// rejected, since it would cover every namespace.
 	// +listType=atomic
+	// +kubebuilder:validation:items:Pattern="[^*?]"
 	Namespaces []string `json:"namespaces"`
 	// +listType=atomic
 	Names []string `json:"names"`
 	Kind  string   `json:"kind"`
+	// Match says what the target covers: Workload (default) or Exact. An empty value means
+	// Workload. Only PolicyException uses it; PolicyManifest and AutomatedException ignore it.
+	// +kubebuilder:default=Workload
+	// +optional
+	Match TargetMatch `json:"match,omitempty"`
 }
 
 //+kubebuilder:object:root=true
