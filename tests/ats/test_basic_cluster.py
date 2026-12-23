@@ -3,10 +3,14 @@ import pytest
 from pytest_helm_charts.clusters import Cluster
 
 crd_names = [
-    "automatedexceptions.policy.giantswarm.io",
     "policies.policy.giantswarm.io",
     "policyconfigs.policy.giantswarm.io",
     "policyexceptions.policy.giantswarm.io",
+]
+
+# Off by default: crds.automatedExceptions.enabled and crds.policyManifests.enabled.
+optional_crd_names = [
+    "automatedexceptions.policy.giantswarm.io",
     "policymanifests.policy.giantswarm.io",
 ]
 
@@ -27,6 +31,14 @@ def test_api_working(kube_cluster: Cluster) -> None:
 def test_crd_exists(kube_cluster: Cluster, name: str) -> None:
     """Test that the chart installed the CRD."""
     assert get_crd(kube_cluster, name).obj["spec"]["group"] == "policy.giantswarm.io"
+
+
+@pytest.mark.smoke
+@pytest.mark.parametrize("name", optional_crd_names)
+def test_optional_crd_not_installed(kube_cluster: Cluster, name: str) -> None:
+    """Test that the chart does not install the CRDs that are off by default."""
+    with pytest.raises(pykube.exceptions.ObjectDoesNotExist):
+        get_crd(kube_cluster, name)
 
 
 @pytest.mark.smoke
