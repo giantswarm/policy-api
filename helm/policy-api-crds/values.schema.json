@@ -38,6 +38,30 @@
         "clusterID": {
             "type": "string"
         },
+        "crds": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "automatedExceptions": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "enabled": {
+                            "type": "boolean"
+                        }
+                    }
+                },
+                "policyManifests": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "enabled": {
+                            "type": "boolean"
+                        }
+                    }
+                }
+            }
+        },
         "externalDNSIP": {
             "type": "string"
         },

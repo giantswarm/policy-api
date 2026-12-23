@@ -1,1 +1,13 @@
 annotations: {}
+
+crds:
+  automatedExceptions:
+    # Install the AutomatedException CRD. Only policy-meta-operator and exception-recommender's
+    # automated exceptions use it, and neither is deployed. Turning it off leaves an installed CRD
+    # and its objects in place (`helm.sh/resource-policy: keep`).
+    enabled: false
+  policyManifests:
+    # Install the PolicyManifest CRD. Only policy-meta-operator writes PolicyManifests, and
+    # kyverno-policy-operator reads them only with `--enable-policy-manifests`. Turning it off leaves
+    # an installed CRD and its objects in place (`helm.sh/resource-policy: keep`).
+    enabled: false
