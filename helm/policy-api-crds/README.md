@@ -9,3 +9,5 @@ This app contains the Policy API CRDs.
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | annotations | object | `{}` |  |
+| crds.automatedExceptions.enabled | bool | `false` |  |
+| crds.policyManifests.enabled | bool | `false` |  |
